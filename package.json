@@ -1,0 +1,21 @@
+{
+  "name": "matrix-calculator-project",
+  "version": "1.0.0",
+  "description": "Interactive Matrix Calculator with Gemini Explainer.",
+  "main": "matrix_calculator.html",
+  "scripts": {
+    "start": "start matrix_calculator.html"
+  },
+  "keywords": [
+    "matrix",
+    "linear-algebra",
+    "gemini",
+    "javascript"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.18",
+    "tailwindcss": "^4.1.18"
+  }
+}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Matrix Calculator & Explainer</title>
+    
+    <link rel="stylesheet" href="style.css"> 
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="main-content">
+            <h1 class="text-3xl">🧮 Matrix Operations Tutor</h1>
+
+            <div class="matrix-section">
+                <h2 class="text-xl font-semibold">Define Matrices</h2>
+                <div class="flex flex-wrap gap-4 mb-4 items-center">
+                    <label>Rows (A):</label><input type="number" id="rowsA" value="3" min="1" class="p-2 border rounded" style="width: 60px;" onchange="updateMatrixDimensions('A')">
+                    <label>Cols (A):</label><input type="number" id="colsA" value="4" min="1" class="p-2 border rounded" style="width: 60px;" onchange="updateMatrixDimensions('A')">
+                    <span class="text-xl font-bold mx-2">|</span>
+                    <label>Rows (B):</label><input type="number" id="rowsB" value="4" min="1" class="p-2 border rounded" style="width: 60px;" onchange="updateMatrixDimensions('B')">
+                    <label>Cols (B):</label><input type="number" id="colsB" value="3" min="1" class="p-2 border rounded" style="width: 60px;" onchange="updateMatrixDimensions('B')">
+                    
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="isAugmented" class="h-4 w-4 text-blue-600 border-gray-300 rounded" checked onchange="renderMatrix('A', getMatrix('A'), true)">
+                        <label for="isAugmented" class="text-sm font-medium text-gray-700">Augmented Matrix A</label>
+                    </div>
+                </div>
+                
+                <div class="flex gap-6">
+                    <div class="matrix-display">
+                        <h3 class="text-lg font-medium">Matrix A (Focus Matrix)</h3>
+                        <div id="matrixAContainer" class="mt-2 overflow-x-auto">
+                            </div>
+                    </div>
+                    <div class="matrix-display">
+                        <h3 class="text-lg font-medium">Matrix B (Multiplier) (<span id="rowsBDisplay">4</span> x <span id="colsBDisplay">3</span>)</h3>
+                        <div id="matrixBContainer" class="mt-2 overflow-x-auto">
+                            </div>
+                    </div>
+                </div>
+                <button class="secondary mt-4" onclick="resetMatrixA()">Reset Matrix A</button>
+                <button class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition duration-150 shadow-md" onclick="randomizeMatrix('A')">
+                    Randomize Matrix A
+                </button>
+            </div>
+            
+            <div class="matrix-section">
+                <h2 class="text-xl font-semibold">Multiplication & Automated Elimination</h2>
+                <p class="text-sm text-gray-600 mb-4">Operations focus on Matrix A unless otherwise specified.</p>
+                
+                <div class="controls flex flex-wrap gap-2">
+                    <button class="primary" onclick="multiplyMatrices()">A x B (Step-by-Step)</button>
+                    <button class="ai-explain" onclick="explainMultiplicationResult()">Explain Multiplication (Gemini)</button>
+                    <button class="secondary" onclick="runElimination('gaussian')">Gaussian Elimination (REF)</button>
+                    <button class="secondary" onclick="runElimination('gaussJordan')">Gauss-Jordan (RREF)</button>
+                    <button class="ai-explain" onclick="explainRREF()">What is RREF? (Gemini)</button>
+                </div>
+                <div id="matrixCContainer" class="mt-4 p-3 bg-gray-50 rounded-lg border text-sm"><p class="text-gray-500">Result C = A * B will be calculated here.</p></div>
+            </div>
+
+            <div class="matrix-section">
+                <h2 class="text-xl font-semibold">Manual Elementary Row Operations (Matrix A)</h2>
+                <p class="text-sm text-gray-600 mb-4">Apply these step-by-step to reach RREF yourself. R(i) means Row i (1-indexed).</p>
+                <div class="controls flex flex-wrap gap-4">
+                    <div class="flex items-center gap-1">
+                        <button class="row-op" onclick="swapRows()">Swap R_i ↔ R_j</button>
+                        R<select id="row1_swap" class="p-1 border rounded-md" style="width: 40px;"></select> ↔ R<select id="row2_swap" class="p-1 border rounded-md" style="width: 40px;"></select>
+                    </div>
+                    
+                    <div class="flex items-center gap-1">
+                        <button class="row-op" onclick="scaleRow()">Scale cR_i → R_i</button>
+                        <input type="number" step="0.01" id="scalar" value="2" class="p-1 border rounded-md" style="width: 50px;"> × R<select id="row_scale" class="p-1 border rounded-md" style="width: 40px;"></select> → R<select id="row_scale_dest" class="p-1 border rounded-md" style="width: 40px;"></select>
+                    </div>
+                    
+                    <div class="flex items-center gap-1">
+                        <button class="row-op" onclick="addScaledRow()">Add cR_i + R_j → R_j</button>
+                        <input type="number" step="0.01" id="scalar_add" value="-2" class="p-1 border rounded-md" style="width: 50px;"> × R<select id="row_add_src" class="p-1 border rounded-md" style="width: 40px;"></select> + R<select id="row_add_dest" class="p-1 border rounded-md" style="width: 40px;"></select> → R<select id="row_add_dest_final" class="p-1 border rounded-md" style="width: 40px;"></select>
+                    </div>
+                </div>
+                <button class="ai-explain mt-4" onclick="explainLastOperation()">Explain Last Step (Gemini)</button>
+            </div>
+
+            <div class="matrix-section">
+                <h2 class="text-xl font-semibold">Calculation Details</h2>
+                <pre id="output"></pre>
+            </div>
+
+            <div class="matrix-section">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700 border-b pb-2">Gaussian Elimination (Step-by-Step)</h2>
+                <div id="gaussianStatus" class="text-sm font-medium text-teal-800 mb-3">Goal: Convert Matrix A into Row Echelon Form (REF).</div>
+                <div class="flex space-x-2 mb-4">
+                    <button class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg transition duration-150 shadow-md" onclick="takeNextEliminationStep('gaussian')">
+                        Next Gaussian Step
+                    </button>
+                    <button class="flex-1 bg-violet-500 hover:bg-violet-600 text-white font-bold py-2 px-4 rounded-lg transition duration-150 shadow-md disabled:opacity-50" onclick="explainEliminationStep('gaussian')" id="gaussianExplainBtn">
+                        ✨ Explain Last Step
+                    </button>
+                </div>
+                <div id="matrixGaussianContainer" class="mt-4 overflow-x-auto flex justify-center items-center">
+                    <p class="text-gray-500 text-sm italic">Click "Gaussian Elimination (REF)" button above to start this process.</p>
+                </div>
+                <div id="gaussianExplanation" class="mt-4 p-3 bg-violet-50 border border-violet-200 rounded-lg text-sm text-gray-800 hidden"></div>
+                <div id="gaussianLog" class="mt-4 p-3 bg-gray-50 rounded-lg max-h-48 overflow-y-auto border text-sm space-y-1"><p class="text-gray-500">Operation Log:</p></div>
+            </div>
+
+            <div class="matrix-section">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-700 border-b pb-2">Gauss-Jordan Elimination (Step-by-Step)</h2>
+                <div id="jordanStatus" class="text-sm font-medium text-fuchsia-800 mb-3">Goal: Convert Matrix A into Reduced Row Echelon Form (RREF).</div>
+                <div class="flex space-x-2 mb-4">
+                    <button class="flex-1 bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold py-2 px-4 rounded-lg transition duration-150 shadow-md" onclick="takeNextEliminationStep('gaussJordan')">
+                        Next Jordan Step
+                    </button>
+                    <button class="flex-1 bg-violet-500 hover:bg-violet-600 text-white font-bold py-2 px-4 rounded-lg transition duration-150 shadow-md disabled:opacity-50" onclick="explainEliminationStep('gaussJordan')" id="jordanExplainBtn">
+                        ✨ Explain Last Step
+                    </button>
+                </div>
+                <div id="matrixJordanContainer" class="mt-4 overflow-x-auto flex justify-center items-center">
+                    <p class="text-gray-500 text-sm italic">Click "Gauss-Jordan (RREF)" button above to start this process.</p>
+                </div>
+                <div id="jordanExplanation" class="mt-4 p-3 bg-violet-50 border border-violet-200 rounded-lg text-sm text-gray-800 hidden"></div>
+                <div id="jordanLog" class="mt-4 p-3 bg-gray-50 rounded-lg max-h-48 overflow-y-auto border text-sm space-y-1"><p class="text-gray-500">Operation Log:</p></div>
+            </div>
+            
+        </div>
+        
+        <div class="sidebar">
+            <h2 class="text-xl">📜 Operation History Log</h2>
+            <p class="text-sm text-gray-600 mb-2">A running record of operations on Matrix A.</p>
+            <pre id="stepLog">Log initialized: Matrix A created.</pre>
+            <button class="secondary mt-2" onclick="clearLog()">Clear Log</button>
+
+            <h2 class="text-xl mt-6">🤖 Explanation Box</h2>
+            <div id="geminiExplanationBox">
+                *Click an 'Explain' button to get context-aware help from the Gemini model.*
+            </div>
+            
+            <h2 class="text-xl mt-6">❓ Ask a Question</h2>
+            <div class="gemini-chat">
+                <textarea id="questionBox" rows="3" placeholder="Ask a general question about matrices, RREF, or linear algebra..."></textarea>
+                <button class="primary" style="width: 100%;" onclick="askGemini()">Send Question</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
